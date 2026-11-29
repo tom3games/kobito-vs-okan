@@ -19,12 +19,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=RocknRoll+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script>window.__bootN=0;window.__bootStep=function(){var n=++window.__bootN,b=document.getElementById('bootBar');if(b)b.style.transform='scaleX('+Math.min(1,n/6)+')'}</script>
 <link rel="modulepreload" href="vendor/three.core.min.js" onload="__bootStep()">
 <link rel="modulepreload" href="vendor/three.module.min.js" onload="__bootStep()">
-<link rel="modulepreload" href="js/game.js?v=5" onload="__bootStep()">
+<link rel="modulepreload" href="js/game.js?v=6" onload="__bootStep()">
 <link rel="modulepreload" href="js/stage.js?v=2" onload="__bootStep()">
 <link rel="modulepreload" href="js/kitchen.js?v=1">
 <link rel="modulepreload" href="shared/sim.js?v=2" onload="__bootStep()">
@@ -58,7 +58,7 @@
 <section id="result" class="hidden">
   <canvas id="paper" width="720" height="1040"></canvas>
   <button id="btnNext" class="hidden"></button>
-  <div class="res"><button id="btnAgain">もう一回</button><a id="btnPost" target="_blank" rel="noopener">Xでポスト</a></div>
+  <div class="res"><button id="btnAgain">もう一回</button><a id="btnPost" target="_blank" rel="noopener" aria-label="Xでポスト"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.3 4.7H5.5z" fill="#fff"/></svg></a></div>
 </section>
 <section id="wipe" class="hidden"><i class="fl"></i><i class="fr"></i><div class="card"><p id="wipeHead"></p><p id="wipeStory"></p></div></section>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="btn" viewBox="0 0 100 100"><circle cx="50" cy="52" r="46" fill="#5d3f22" opacity=".45"/><circle cx="50" cy="48" r="46" fill="#efe3c7" stroke="#6d5332" stroke-width="3"/><circle cx="50" cy="48" r="37" fill="#f8f0db" stroke="#c9b48c" stroke-width="2"/></symbol></svg>
@@ -86,7 +86,7 @@ window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reas
 setTimeout(function(){if(window.__okanReady)return;var d=document.createElement('div');d.id='bootErr';d.textContent='起動できませんでした\n'+errs.join('\n')+'\n'+navigator.userAgent;document.body.appendChild(d)},20000)})();
 </script>
 <script src="sfx.js?v=2"></script>
-<script type="module" src="js/game.js?v=5"></script>
+<script type="module" src="js/game.js?v=6"></script>
 <script src="support.js?v=7" data-ja="お菓子" data-en="a snack"></script>
 </body>
 </html>

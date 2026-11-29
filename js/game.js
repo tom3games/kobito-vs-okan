@@ -284,7 +284,7 @@ try { if (localStorage.getItem('okan_mute')) Snd.setMute(true) } catch (e) {}
 muteDraw()
 function applyLang() {
   T = TXT[lang]; document.documentElement.lang = lang; document.title = lang === 'en' ? 'Tiny vs Mom | A 2 cm side-scrolling boss fight' : '小人になっておかんと戦え | 体2cmの横スクロール バカゲー'
-  document.querySelector('.sign h1').innerHTML = `${T.logo1}<br>${T.logo2}`; $('story').textContent = T.story; $('btnStart').textContent = T.start; $('btnStage2').textContent = T.stage2; $('btnNext').textContent = T.next; $('wipeHead').textContent = T.wipeHead; $('wipeStory').textContent = T.wipeStory; $('btnLang').textContent = T.lang; $('btnAgain').textContent = T.again; $('btnPost').textContent = T.post; $('credit').textContent = T.credit; muteDraw()
+  document.querySelector('.sign h1').innerHTML = `${T.logo1}<br>${T.logo2}`; $('story').textContent = T.story; $('btnStart').textContent = T.start; $('btnStage2').textContent = T.stage2; $('btnNext').textContent = T.next; $('wipeHead').textContent = T.wipeHead; $('wipeStory').textContent = T.wipeStory; $('btnLang').textContent = T.lang; $('btnAgain').textContent = T.again; $('btnPost').setAttribute('aria-label', T.post); $('credit').textContent = T.credit; muteDraw()
 }
 $('btnLang').addEventListener('click', () => { lang = lang === 'ja' ? 'en' : 'ja'; try { localStorage.setItem('okan_lang', lang) } catch (e) {} applyLang() })
 try { lang = localStorage.getItem('okan_lang') || ((navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en') } catch (e) {}
