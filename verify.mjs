@@ -3,7 +3,7 @@ import './mute-auto.mjs'  // テスト中は絶対に音を出さない（playwr
 import { chromium, webkit } from 'playwright'
 import { spawn } from 'node:child_process'
 import { MUTE_LAUNCH, muteContext } from './mute.mjs'
-const PORT = 5792, server = spawn(process.execPath, ['server.mjs'], { cwd: import.meta.dirname, env: { ...process.env, PORT: String(PORT) } })
+const PORT = Number(process.env.VPORT || 5792), server = spawn(process.execPath, ['server.mjs'], { cwd: import.meta.dirname, env: { ...process.env, PORT: String(PORT) } })
 await new Promise(r => setTimeout(r, 500))
 let pass = 0, fail = 0
 const t = async (name, fn) => { try { const v = await fn(); if (v === false) throw new Error('false'); pass++; console.log('ok  ', name, v === true || v === undefined ? '' : JSON.stringify(v)) } catch (e) { fail++; console.log('FAIL', name, e.message.split('\n')[0]) } }
@@ -18,8 +18,8 @@ for (const [nm, bt, opt] of [['chromium', chromium, {}], ['webkit', webkit, {}]]
   await p.goto(`http://localhost:${PORT}/`); await p.waitForFunction(() => window.__okanReady, null, { timeout: 40000 })
   await p.waitForTimeout(300); await p.screenshot({ path: `shots/${nm}-title.png` })
   await t(nm + ' 英語の表示', async () => {
-    await p.tap('#btnLang'); await p.waitForTimeout(100); const v = await p.evaluate(() => ({ h: document.querySelector('.sign h1').textContent, s: document.getElementById('btnStart').textContent, l: document.documentElement.lang, scroll: document.documentElement.scrollHeight <= innerHeight }))
-    await p.screenshot({ path: `shots/${nm}-en.png` }); await p.tap('#btnLang'); must(v.l === 'en' && /TINY/.test(v.h) && v.s === 'FIGHT' && v.scroll, JSON.stringify(v)); return v.h
+    await p.tap('#btnLang'); await p.tap('#langMenu [data-l="en"]'); await p.waitForTimeout(100); const v = await p.evaluate(() => ({ h: document.querySelector('.sign h1').textContent, s: document.getElementById('btnStart').textContent, l: document.documentElement.lang, scroll: document.documentElement.scrollHeight <= innerHeight }))
+    await p.screenshot({ path: `shots/${nm}-en.png` }); await p.tap('#btnLang'); await p.tap('#langMenu [data-l="ja"]'); must(v.l === 'en' && /TINY/.test(v.h) && v.s === 'FIGHT' && v.scroll, JSON.stringify(v)); return v.h
   })
   await p.waitForFunction(() => window.__imgAllDone && window.__heroDone, null, { timeout: 30000 })
   await p.tap('#btnStart'); await p.waitForTimeout(200)
@@ -186,6 +186,36 @@ for (const [nm, bt, opt] of [['chromium', chromium, {}], ['webkit', webkit, {}]]
   await t('2面: 人の速さの bot（0.5秒遅れ）が通し（走る区間から）でクリアできる・7割は超えない', () => { const v = play('human', 30); must(v.w >= 2 && v.w <= 21, JSON.stringify(v)); return v })
   await t('2面: 上手い bot は大半勝つ／初めての bot はほぼ負ける', () => { const a = play('skilled', 20), c = play('first', 20); must(a.w >= 12 && c.w <= 6, JSON.stringify({ a, c })); return { skilled: a.w, first: c.w } })
   await t('2面: 何もしないと負けて半分以上残る', () => { const v = play('idle', 6); must(v.w === 0 && v.left >= 50, JSON.stringify(v)); return v })
+}
+// ---- 韓国語（2026-12-02）: 小さいスマホと iPhone 相当で タイトル・遊び方・1面・通知表・2面・2面の通知表 を通し、かな・漢字・「」が残らないか
+for (const [nm, bt, w, h] of [['chromium', chromium, 360, 640], ['webkit', webkit, 390, 844]]) {
+  const b = await bt.launch(bt === chromium ? MUTE_LAUNCH : {})
+  const ctx = await b.newContext({ locale: 'ko-KR', viewport: { width: w, height: h }, hasTouch: true, isMobile: bt === chromium, deviceScaleFactor: 2 })
+  await muteContext(ctx)
+  const p = await ctx.newPage(), errs = [], seen = []
+  p.on('pageerror', e => errs.push(e.message))
+  await p.goto(URL0 + '?lang=ko'); await p.waitForFunction(() => window.__okanReady, null, { timeout: 40000 }); await p.waitForTimeout(400)
+  const grab = async n => { seen.push(await p.evaluate(() => document.body.innerText)); await p.screenshot({ path: `shots/ko-${nm}-${n}.png` }) }
+  const over = () => p.evaluate(() => { const bad = []; for (const e of document.querySelectorAll('button,h1,p,#say')) { if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1) bad.push((e.id || e.tagName) + ':' + Math.round(r.right)) } return bad })
+  const bads = {}
+  await grab('title'); bads.title = await over()
+  await p.tap('#btnHow').catch(() => {}); await p.waitForTimeout(200); await grab('how'); bads.how = await over(); await p.evaluate(() => { const o = document.querySelector('#how button, [data-close]'); if (o) o.click() })
+  await p.evaluate(() => { okan.start(true) }); await p.waitForTimeout(900); await grab('play'); bads.play = await over()
+  await p.evaluate(() => { okan.dbg.pause(true); okan.dbg.stepN(60 * 200); okan.dbg.pause(false) }); await p.waitForTimeout(2500); await grab('result1'); bads.result1 = await over()
+  await p.evaluate(() => { okan.start(true, { stage: 2 }); okan.dbg.pause(true); okan.dbg.stepN(60 * 200); okan.dbg.pause(false) }); await p.waitForTimeout(2500); await grab('result2'); bads.result2 = await over()
+  seen.push(await p.evaluate(() => { const bad = []; const w = (o, q) => { if (typeof o === 'string') { if (/[ぁ-んァ-ヶ一-龠「」]/.test(o)) bad.push(q + ':' + o) } else if (typeof o === 'function') { try { const r = o('A', 1); if (/[ぁ-んァ-ヶ一-龠「」]/.test(r)) bad.push(q + ':' + r) } catch (e) {} } else if (o && typeof o === 'object') for (const k in o) w(o[k], q + '.' + k) }; import('./js/i18n.js?v=2').then(() => {}); return bad.join(' ') + ' ' + decodeURIComponent((document.getElementById('btnPost') || {}).href || '') + ' ' + document.getElementById('btnLang').textContent }))
+  await t(`韓国語 ${nm} ${w}x${h}: 全画面がはみ出さず・かな・漢字・「」が残らない・エラーなし`, async () => {
+    const bad = seen.filter(x => /[ぁ-んァ-ヶ一-龠「」]/.test(x)).map(x => x.match(/.{0,20}[ぁ-んァ-ヶ一-龠「」].{0,20}/)[0]), ov = Object.entries(bads).filter(([, v]) => v.length)
+    must(!bad.length && !ov.length && /[가-힣]/.test(seen.join('')) && !errs.length, JSON.stringify({ bad, ov, errs })); return true
+  })
+  if (nm === 'chromium') await t('韓国語: 辞書に抜けなし・言語ボタンで3つから選べる・外を押すと閉じる', async () => {
+    const k1 = await p.evaluate(async () => { const { TXT } = await import('./js/i18n.js?v=2'); const bad = []; const w = (o, q) => { if (typeof o === 'string') { if (/[ぁ-んァ-ヶ一-龠「」]/.test(o)) bad.push(q + ':' + o) } else if (typeof o === 'function') { try { const r = o('A', 1); if (/[ぁ-んァ-ヶ一-龠「」]/.test(r)) bad.push(q + ':' + r) } catch (e) {} } else if (o && typeof o === 'object') for (const k in o) w(o[k], q + '.' + k) }; w(TXT.ko, 'ko'); return bad.filter(b => !b.startsWith('ko.lang:')) })
+    await p.evaluate(() => { const b = document.getElementById('btnTitle') || document.querySelector('[data-t="toTitle"]'); if (b) b.click() }); await p.goto(URL0 + '?lang=ko'); await p.waitForFunction(() => window.__okanReady, null, { timeout: 40000 }); await p.waitForTimeout(300)
+    const seq = []; for (const l of ['ja', 'en', 'ko']) { await p.click('#btnLang'); const op = await p.evaluate(() => !document.querySelector('#langMenu').hidden); await p.click(`#langMenu [data-l="${l}"]`); seq.push(await p.evaluate(() => document.documentElement.lang) + (op ? '' : '-menu-not-open')) }
+    await p.click('#btnLang'); await p.mouse.click(5, 5); const closed = await p.evaluate(() => [document.querySelector('#langMenu').hidden, okan.mode, document.getElementById('btnLang').textContent])
+    must(!k1.length && seq.join() === 'ja,en,ko' && closed[0] && closed[2] === '한국', JSON.stringify({ k1, seq, closed })); return { seq }
+  })
+  await b.close()
 }
 server.kill(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0)
 

@@ -1,5 +1,5 @@
 // 結果の紙: おかんが書いた通知表。判定（ハンコ）は drawHanko で後から押す
-const INK = '#2a2118', RED = '#c0281b', HAND = '"Klee One",serif', GOTH = 'system-ui,-apple-system,"Hiragino Sans",sans-serif'
+const INK = '#2a2118', RED = '#c0281b', HAND = '"Klee One","Gaegu",serif', GOTH = 'system-ui,-apple-system,"Hiragino Sans",sans-serif'
 function wrap(x, text, maxW, en) {
   const out = []; let cur = ''
   if (en) { for (const w of text.split(' ')) { const n = cur ? cur + ' ' + w : w; if (x.measureText(n).width > maxW && cur) { out.push(cur); cur = w } else cur = n } }
@@ -72,7 +72,7 @@ export function drawHanko(cv, text, won) {
     words.forEach((w, i) => x.fillText(w, 0, (i - (words.length - 1) / 2) * 46))
   } else {
     // 2〜3行に分けて縦に積む
-    const lines = BR[text] || [text], per = Math.max(...lines.map(l => l.length))
+    const lines = BR[text] || (/[가-힣]/.test(text) ? text.split(' ') : [text]), per = Math.max(...lines.map(l => l.length))
     void big
     const fs = Math.min(46, Math.floor(196 / per)); x.font = `700 ${fs}px system-ui,-apple-system,"Hiragino Sans",sans-serif`
     lines.forEach((l, i) => x.fillText(l, 0, (i - (lines.length - 1) / 2) * (fs + 6)))

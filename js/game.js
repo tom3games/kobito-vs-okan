@@ -2,13 +2,27 @@
 import * as THREE from 'three'
 import { newRun, step, CFG, CFG2, DT, leftPct, grade } from '../shared/sim.js?v=2'
 import { makeBot } from '../shared/bot.js?v=2'
-import { buildStage, tex } from './stage.js?v=2'
-import { buildKitchen, KITCHEN_FLOOR } from './kitchen.js?v=1'
+import { buildStage, tex } from './stage.js?v=3'
+import { buildKitchen, KITCHEN_FLOOR } from './kitchen.js?v=2'
 import { ASPECT } from './art.js?v=2'
-import { drawPaper, drawHanko } from './paper.js?v=1'
+import { drawPaper, drawHanko } from './paper.js?v=2'
 import { TXT } from './i18n.js?v=2'
 
+// 言語: ?lang=ko などで固定して開ける。無ければ保存値、無ければ端末の言語（2026-12-02 韓国語版）。韓国語の文は ko.js（日本語を鍵にした辞書）から作る
+if (window.KOKO_FROM && !TXT.ko) { TXT.ko = window.KOKO_FROM(TXT.ja, TXT.en); TXT.ko.lang = '한국어' }
+const LANGS = TXT.ko ? ['ja', 'en', 'ko'] : ['ja', 'en'], LANG_LABEL = { ja: 'JA', en: 'EN', ko: '한국' }
 let T = TXT.ja, lang = 'ja'
+globalThis.__okLang = (() => { try { const q = (new URLSearchParams(location.search).get('lang') || '').slice(0, 2), v = localStorage.getItem('okan_lang'), n = (navigator.language || 'ja').toLowerCase(); return LANGS.includes(q) ? q : LANGS.includes(v) ? v : n.startsWith('ja') ? 'ja' : n.startsWith('ko') && TXT.ko ? 'ko' : 'en' } catch (e) { return 'ja' } })()   // 台所の張り紙（kitchen.js・stage.js）は開いた時の言語で作る
+// 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じ、その1回は下に通さない（2026-12-02）
+const LANG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;flex:none;vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>'
+function langMenu(open) { const m = document.getElementById('langMenu'), b = document.getElementById('btnLang'); m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (!open) return; const r = b.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth; let top = r.bottom + 6; if (top + mh > innerHeight - 4) top = Math.max(4, r.top - mh - 6); m.style.top = Math.round(top) + 'px'; if (r.right - mw < 4) { m.style.left = Math.round(Math.max(4, r.left)) + 'px'; m.style.right = 'auto' } else { m.style.right = Math.max(4, Math.round(innerWidth - r.right)) + 'px'; m.style.left = 'auto' } }
+function langButton() { document.getElementById('btnLang').innerHTML = LANG_ICON + LANG_LABEL[lang]; document.querySelectorAll('#langMenu [data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang))) }
+function bindLangMenu(pick) {
+  document.getElementById('btnLang').addEventListener('click', e => { e.stopPropagation(); langMenu(document.getElementById('langMenu').hidden) })
+  document.querySelectorAll('#langMenu [data-l]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); langMenu(false); pick(b.dataset.l) }))
+  const shut = e => { const m = document.getElementById('langMenu'); if (m.hidden || e.target.closest('#langMenu,#bLang')) return; if (e.type === 'click') langMenu(false); e.preventDefault(); e.stopPropagation() }
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click']) document.addEventListener(ev, shut, { capture: true, passive: false })
+}
 const $ = id => document.getElementById(id)
 const BOSS_Z = -18, BODY = 1.6   // 爪楊枝の刺さる位置（sim の値）を絵の上へ広げる倍率
 // 音は最初に要る数本だけ先に読む。残りは遊び始めてから順に。読めていない音は鳴らさず止まらない
@@ -278,16 +292,16 @@ function toStage2() {
     wipeT = setTimeout(() => { w.classList.add('hidden'); w.classList.remove('shut', 'open') }, 450)
   }, 2100)
 }
-const muteDraw = () => { $('btnMute').textContent = lang === 'en' ? (Snd.muted ? 'Muted' : 'Sound') : (Snd.muted ? '音なし' : '音あり') }
+const muteDraw = () => { $('btnMute').textContent = lang === 'en' ? (Snd.muted ? 'Muted' : 'Sound') : lang === 'ko' ? (Snd.muted ? '소리 끔' : '소리 켬') : (Snd.muted ? '音なし' : '音あり') }
 $('btnMute').addEventListener('click', () => { Snd.setMute(!Snd.muted); try { localStorage.setItem('okan_mute', Snd.muted ? '1' : '') } catch (e) {} muteDraw() })
 try { if (localStorage.getItem('okan_mute')) Snd.setMute(true) } catch (e) {}
 muteDraw()
 function applyLang() {
-  T = TXT[lang]; document.documentElement.lang = lang; document.title = lang === 'en' ? 'Tiny vs Mom | A 2 cm side-scrolling boss fight' : '小人になっておかんと戦え | 体2cmの横スクロール バカゲー'
-  document.querySelector('.sign h1').innerHTML = `${T.logo1}<br>${T.logo2}`; $('story').textContent = T.story; $('btnStart').textContent = T.start; $('btnStage2').textContent = T.stage2; $('btnNext').textContent = T.next; $('wipeHead').textContent = T.wipeHead; $('wipeStory').textContent = T.wipeStory; $('btnLang').textContent = T.lang; $('btnAgain').textContent = T.again; $('btnPost').setAttribute('aria-label', T.post); $('credit').textContent = T.credit; muteDraw()
+  T = TXT[lang]; document.documentElement.lang = lang; document.title = lang === 'en' ? 'Tiny vs Mom | A 2 cm side-scrolling boss fight' : lang === 'ko' ? '소인이 되어 엄마와 싸워라 | 몸 2cm 횡스크롤 바보 게임' : '小人になっておかんと戦え | 体2cmの横スクロール バカゲー'
+  document.querySelector('.sign h1').innerHTML = `${T.logo1}<br>${T.logo2}`; $('story').textContent = T.story; $('btnStart').textContent = T.start; $('btnStage2').textContent = T.stage2; $('btnNext').textContent = T.next; $('wipeHead').textContent = T.wipeHead; $('wipeStory').textContent = T.wipeStory; langButton(); if (lang === 'ko' && document.fonts && document.fonts.load) ['700 20px "Gaegu"', '700 20px "Gothic A1"', '400 20px "Black Han Sans"'].forEach(f => document.fonts.load(f, '가').catch(() => {})); $('btnAgain').textContent = T.again; $('btnPost').setAttribute('aria-label', T.post); $('credit').textContent = T.credit; muteDraw()
 }
-$('btnLang').addEventListener('click', () => { lang = lang === 'ja' ? 'en' : 'ja'; try { localStorage.setItem('okan_lang', lang) } catch (e) {} applyLang() })
-try { lang = localStorage.getItem('okan_lang') || ((navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en') } catch (e) {}
+bindLangMenu(l => { lang = l; try { localStorage.setItem('okan_lang', lang) } catch (e) {} applyLang() })
+lang = globalThis.__okLang
 applyLang()
 
 // ---------------------------------------------------------------- 描画

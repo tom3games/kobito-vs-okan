@@ -1,7 +1,7 @@
 // 2面の舞台: 昭和の台所を横から見る。小人は調理台の上、おかんは台の向こう（床が9下）。全部コードで作る
 import * as THREE from 'three'
 import { CFG2 } from '../shared/sim.js?v=2'
-import { tex } from './stage.js?v=2'
+import { tex } from './stage.js?v=3'
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o })
 export const KITCHEN_FLOOR = -9   // おかんの立つ床（台の天板が 0）
 function box(g, w, h, d, x, y, z, mat, shadow = true) {
@@ -86,17 +86,17 @@ export function buildKitchen(scene) {
   const fr = std({ color: 0xf1ede3, roughness: 0.4 })
   box(g, 14, 36, 9, C.arenaR + 9, F, -27, fr)
   box(g, 0.8, 8, 0.8, C.arenaR + 3.4, F + 20, -22.3, std({ color: 0xa8aeb3, metalness: 0.6, roughness: 0.3 }))
-  const memo = tex(256, 256, (x, w, h) => { x.fillStyle = '#fff8d8'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0281b'; x.beginPath(); x.arc(w / 2, 24, 16, 0, 7); x.fill(); x.fillStyle = '#2a2118'; x.font = '700 50px "Klee One",system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('ヨーグルト', w / 2, 120); x.fillText('さわるな', w / 2, 190) })
+  const memo = tex(256, 256, (x, w, h) => { x.fillStyle = '#fff8d8'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0281b'; x.beginPath(); x.arc(w / 2, 24, 16, 0, 7); x.fill(); x.fillStyle = '#2a2118'; x.font = '700 50px "Klee One",system-ui,sans-serif'; x.textAlign = 'center'; x.fillText((globalThis.__okLang === 'ko' ? '요구르트' : 'ヨーグルト'), w / 2, 120); x.fillText((globalThis.__okLang === 'ko' ? '만지지 마' : 'さわるな'), w / 2, 190) })
   const mm = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), std({ map: memo })); mm.position.set(C.arenaR + 8, F + 25, -22.4); mm.rotation.z = 0.06; g.add(mm)
   // 天板の上: まな板・塩の瓶・醤油差し（足場）
   const board = tex(512, 128, (x, w, h) => { x.fillStyle = '#e7d6b4'; x.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { x.strokeStyle = `rgba(150,110,60,${0.08 + Math.random() * 0.1})`; x.beginPath(); x.moveTo(Math.random() * w, Math.random() * h); x.lineTo(Math.random() * w, Math.random() * h); x.stroke() } })
   const cb = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), std({ map: board })); cb.rotation.x = -Math.PI / 2; cb.position.set(60, 0.02, -2); cb.receiveShadow = true; g.add(cb)
   const label = (txt, bg, fg) => tex(768, 256, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.fillRect(0, 22, w, 10); x.fillRect(0, h - 32, w, 10); x.font = LABEL_FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2 + 6) })
   const [salt, soy, spg, cup] = C.plats
-  { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, salt.y, 24), [std({ map: label('塩', '#f4f1e8', '#1f4f8a') }), std({ color: 0x2f6fb1 }), std({ color: 0xf4f1e8 })]); m.position.set((salt.x0 + salt.x1) / 2, salt.y / 2, 0); m.rotation.y = Math.PI; m.castShadow = true; g.add(m) }
+  { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, salt.y, 24), [std({ map: label((globalThis.__okLang === 'ko' ? '소금' : '塩'), '#f4f1e8', '#1f4f8a') }), std({ color: 0x2f6fb1 }), std({ color: 0xf4f1e8 })]); m.position.set((salt.x0 + salt.x1) / 2, salt.y / 2, 0); m.rotation.y = Math.PI; m.castShadow = true; g.add(m) }
   {
     const glass = std({ color: 0x4a170c, roughness: 0.15, metalness: 0.1 })
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, soy.y, 24), [std({ map: label('しょうゆ', '#3a1208', '#f4ead2'), roughness: 0.2 }), glass, glass]); m.position.set((soy.x0 + soy.x1) / 2, soy.y / 2, 0); m.rotation.y = Math.PI; m.castShadow = true; g.add(m)
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, soy.y, 24), [std({ map: label((globalThis.__okLang === 'ko' ? '간장' : 'しょうゆ'), '#3a1208', '#f4ead2'), roughness: 0.2 }), glass, glass]); m.position.set((soy.x0 + soy.x1) / 2, soy.y / 2, 0); m.rotation.y = Math.PI; m.castShadow = true; g.add(m)
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.75, 1.2, 24), std({ color: 0xc23a2a, roughness: 0.4 })); cap.position.set(m.position.x, soy.y + 0.6, 0); g.add(cap)
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.6, 10), std({ color: 0xc23a2a })); sp.position.set(m.position.x - 1, soy.y + 1, 0); sp.rotation.z = 0.9; g.add(sp)
   }

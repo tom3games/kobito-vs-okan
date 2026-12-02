@@ -65,7 +65,7 @@ export function buildStage(scene0) {
   // 足場: マッチ箱
   const match = tex(512, 256, (x, w, h) => {
     x.fillStyle = '#d8392a'; x.fillRect(0, 0, w, h); x.fillStyle = '#f4e4b0'; x.fillRect(16, 16, w - 32, h - 32); x.fillStyle = '#d8392a'; x.fillRect(28, 28, w - 56, h - 56)
-    x.fillStyle = '#f4e4b0'; x.font = '700 92px system-ui,-apple-system,"Hiragino Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('安全マッチ', w / 2, h / 2 + 4)
+    x.fillStyle = '#f4e4b0'; x.font = '700 92px system-ui,-apple-system,"Hiragino Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((globalThis.__okLang === 'ko' ? '안전 성냥' : '安全マッチ'), w / 2, h / 2 + 4)
   })
   const mm = [std({ color: 0x6d4525 }), std({ color: 0x6d4525 }), std({ color: 0xe9dcc0 }), std({ color: 0xe9dcc0 }), std({ map: match }), std({ color: 0xe9dcc0 })]
   for (const p of CFG.plats) { if (p.x0 < CFG.arenaL) continue; const m = new THREE.Mesh(new THREE.BoxGeometry(p.x1 - p.x0, p.y, 3.6), mm); m.position.set((p.x0 + p.x1) / 2, p.y / 2, 0); m.castShadow = m.receiveShadow = true; scene.add(m) }
